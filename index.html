@@ -14,8 +14,11 @@
    LAYOUT: escenas fijas con zona de reposo e imán suave; en el celular el dibujo arriba y el texto abajo. */
 :root{--bg:#0D1029;--ink:#F7F6FD;--soft:#B9BCDA;--card:rgba(23,27,64,.72);--line:#2C3163;--b:#3D7BFF;--v:#8B5CF6;--m:#F0386B}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);scroll-snap-type:y proximity}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+/* mobile: no sideways panning (clip, not hidden, so position:sticky keeps working),
+   vertical pan + pinch-zoom only, no pull-to-refresh/glow fighting the scroll story */
+html{background:var(--bg);scroll-snap-type:y proximity;overflow-x:clip;overscroll-behavior-y:none;touch-action:pan-y pinch-zoom;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main,.scene,.stick{overflow-x:clip}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(5,6,20,.7) 100%)}
 #bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--b),var(--v),var(--m));z-index:5}
@@ -283,7 +286,8 @@ function build(){
 }
 const JIT=[.004,.05,.004,.004,.004,.004,.008,.004];
 
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);placeSnaps();S=scrollY}
+/* ignore the mobile URL bar showing/hiding (height-only jitter); react to real rotations/resizes */
+function resize(e){if(e&&innerWidth===W&&Math.abs(innerHeight-H)<160)return;DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);placeSnaps();S=scrollY}
 let S=scrollY,dim=1;
 addEventListener('resize',resize);
 
