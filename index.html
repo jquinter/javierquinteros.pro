@@ -19,8 +19,9 @@
 html{background:var(--bg);scroll-snap-type:y proximity;overflow-x:clip;overscroll-behavior-y:none;touch-action:pan-y pinch-zoom;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 main,.scene,.stick{overflow-x:clip}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(5,6,20,.7) 100%)}
+/* sized to the large viewport so the URL bar hiding/showing never stretches or shifts them */
+#c{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block}
+.vig{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(5,6,20,.7) 100%)}
 #bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--b),var(--v),var(--m));z-index:5}
 header{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:14px max(5vw,18px);font-weight:600;font-size:14px;color:var(--soft);background:linear-gradient(#0D1029ee,#0D102900)}
 header a{color:var(--ink);text-decoration:none;padding:10px 16px;border-radius:40px;background:#232857;min-height:44px;display:inline-flex;align-items:center}
@@ -177,7 +178,6 @@ footer{position:relative;padding:28px 22px 40px;text-align:center;color:var(--so
   </div></div>
 </section>
 </main>
-<footer>Javier Quinteros · Facebook, Instagram y Meta Ads</footer>
 
 <script>
 {
@@ -225,10 +225,14 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const IN=.16,OUT=.12,HOLD=.6;
 
 /* rest points: one magnet per scene, in the middle of its hold zone */
-const snaps=scenes.map((s,i)=>{const d=document.createElement('div');d.className='snap';s.append(d);return d});
+/* no magnet at the very top or past the end: the page edges are natural rest points, and a magnet
+   next to them made the page slide back when you started scrolling or reached the bottom */
+const LAST=scenes.length-1;
+const holdT=i=>i===0?0:i===LAST?1:HOLD;
 const lenOf=s=>s.offsetHeight-innerHeight;
-const holdY=i=>scenes[i].offsetTop+(i===0?0:lenOf(scenes[i])*HOLD);
-function placeSnaps(){snaps.forEach((d,i)=>{d.style.top=(i===0?0:lenOf(scenes[i])*HOLD)+'px'})}
+const holdY=i=>scenes[i].offsetTop+lenOf(scenes[i])*holdT(i);
+const snaps=scenes.map((s,i)=>{if(i===0||i===LAST)return null;const d=document.createElement('div');d.className='snap';s.append(d);return d});
+function placeSnaps(){snaps.forEach((d,i)=>{if(d)d.style.top=(lenOf(scenes[i])*holdT(i))+'px'})}
 
 /* section dots */
 const dots=document.getElementById('dots');
@@ -287,7 +291,7 @@ function build(){
 const JIT=[.004,.05,.004,.004,.004,.004,.008,.004];
 
 /* ignore the mobile URL bar showing/hiding (height-only jitter); react to real rotations/resizes */
-function resize(e){if(e&&innerWidth===W&&Math.abs(innerHeight-H)<160)return;DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);placeSnaps();S=scrollY}
+function resize(e){const h=cv.clientHeight||innerHeight;if(e&&innerWidth===W&&Math.abs(h-H)<160)return;DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=h;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);placeSnaps();S=scrollY}
 let S=scrollY,dim=1;
 addEventListener('resize',resize);
 
